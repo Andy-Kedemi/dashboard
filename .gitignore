@@ -5,11 +5,12 @@
 /tmp
 /out-tsc
 /bazel-out
+/e2e/test-output/
 
 # Node
 /node_modules
-npm-debug.log
-yarn-error.log
+npm-debug.log*
+yarn-error.log*
 
 # IDEs and editors
 .idea/
@@ -29,7 +30,10 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
+/.angular/
 /.angular/cache
+/.angular-cli.json
+/.ng/
 .sass-cache/
 /connect.lock
 /coverage
@@ -40,3 +44,9 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Environment files
+/.env
+
+# TypeScript cache
+*.tsbuildinfo
