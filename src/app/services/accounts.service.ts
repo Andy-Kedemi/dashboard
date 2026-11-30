@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Observable, delay, of } from 'rxjs';
 import { Account, AccountType, Transaction } from '../models/account.model';
-
+import { TransferReceipt } from '../models/transfer.model';
 interface Template {
   description: string;
   category: string;
@@ -191,14 +191,25 @@ function mulberry32(seed: number): () => number {
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
-  // Observables with a delay imitate a real HttpClient call.
-  // With a backend, swap `of(...).pipe(delay())` for `this.http.get(...)`.
+  /** Live copy of the accounts. Copying means the ACCOUNTS constant is never changed. */
+  private readonly accountsState = signal<Account[]>(
+    ACCOUNTS.map((a) => ({ ...a })),
+  );
+
+  /** Transactions created by transfers made in this session. */
+  private readonly newTransactionsState = signal<Transaction[]>([]);
+
+  /** Read-only views: components can read them, but only this service can change them. */
+  readonly accounts = this.accountsState.asReadonly();
+  readonly newTransactions = this.newTransactionsState.asReadonly();
+
+  /** Still simulates a network call. It now returns the current state, not the original data. */
   getAccounts(): Observable<Account[]> {
-    return of(ACCOUNTS).pipe(delay(500));
+    return of(this.accountsState()).pipe(delay(500));
   }
 
   getTransactions(accountId: string): Observable<Transaction[]> {
-    const account = ACCOUNTS.find((a) => a.id === accountId);
+    const account = this.accountsState().find((a) => a.id === accountId);
     return of(account ? this.buildTransactions(account) : []).pipe(delay(400));
   }
 
@@ -232,19 +243,53 @@ export class AccountService {
       }
 
       if (rand() < ACTIVITY[account.type]) {
-        const t = pool[Math.floor(rand() * pool.length)];
-        const raw = Math.round(t.min + rand() * (t.max - t.min));
+        const template = pool[Math.floor(rand() * pool.length)];
+        const raw = Math.round(
+          template.min + rand() * (template.max - template.min),
+        );
         out.push({
           id: `${account.id}-${d}`,
           accountId: account.id,
           date: stamp(),
-          description: t.description,
-          category: t.category,
-          amount: t.credit ? raw : -raw,
+          description: template.description,
+          category: template.category,
+          amount: template.credit ? raw : -raw,
           status,
         });
       }
     }
+
     return out.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  /** Called after a transfer succeeds: lowers the balance and records the transaction. */
+  applyTransfer(receipt: TransferReceipt): void {
+    const { request, reference, completedAt } = receipt;
+    const money = (n: number) => Math.round(n * 100) / 100;
+
+    this.accountsState.update((list) =>
+      list.map((a) =>
+        a.id === request.fromAccountId
+          ? {
+              ...a,
+              balance: money(a.balance - request.amount),
+              availableBalance: money(a.availableBalance - request.amount),
+            }
+          : a,
+      ),
+    );
+
+    this.newTransactionsState.update((list) => [
+      {
+        id: reference,
+        accountId: request.fromAccountId,
+        date: completedAt,
+        description: `Transfer to •••• ${request.recipientAccount.slice(-4)}`,
+        category: 'Transfers',
+        amount: -request.amount,
+        status: 'posted',
+      },
+      ...list,
+    ]);
   }
 }

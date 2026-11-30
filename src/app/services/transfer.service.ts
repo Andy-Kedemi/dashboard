@@ -1,9 +1,12 @@
-import { Injectable } from '@angular/core';
-import { Observable, of, switchMap, throwError, timer } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, of, switchMap, tap, throwError, timer } from 'rxjs';
 import { TransferReceipt, TransferRequest } from '../models/transfer.model';
+import { AccountService } from './accounts.service';
 
 @Injectable({ providedIn: 'root' })
 export class TransferService {
+  private readonly accountService = inject(AccountService);
+
   submit(request: TransferRequest): Observable<TransferReceipt> {
     return timer(800).pipe(
       switchMap(() =>
@@ -20,6 +23,7 @@ export class TransferService {
               request,
             }),
       ),
+      tap((receipt) => this.accountService.applyTransfer(receipt)),
     );
   }
 }

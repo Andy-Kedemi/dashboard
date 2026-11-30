@@ -83,9 +83,17 @@ export class DashboardComponent {
   private readonly accountService = inject(AccountService);
 
   readonly now = new Date();
-  readonly accounts = toSignal(this.accountService.getAccounts(), {
-    initialValue: null,
-  });
+
+  /** Only used to keep the loading message on screen for the first load. */
+  private readonly loaded = toSignal(
+    this.accountService.getAccounts().pipe(map(() => true)),
+    { initialValue: false },
+  );
+
+  /** null until the first load finishes, then the live accounts from the service. */
+  readonly accounts = computed(() =>
+    this.loaded() ? this.accountService.accounts() : null,
+  );
 
   private readonly selectedId = signal<string | null>(null);
 
@@ -115,9 +123,12 @@ export class DashboardComponent {
     },
   );
 
-  readonly transactions = computed(() =>
-    this.txState().accountId === this.activeId() ? this.txState().items : [],
-  );
+  readonly transactions = computed(() => {
+    const id = this.activeId();
+    const loaded = this.txState().accountId === id ? this.txState().items : [];
+    const added = this.accountService.newTransactions().filter((t) => t.accountId === id);
+    return [...added, ...loaded];
+  });
   readonly txLoading = computed(
     () => this.txState().accountId !== this.activeId(),
   );
