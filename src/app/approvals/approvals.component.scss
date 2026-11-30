@@ -1,0 +1,35 @@
+.page { max-width: 720px; margin: 0 auto; padding: 32px 20px 56px; }
+.back { color: var(--ink-soft); }
+h1 { margin: 8px 0 4px; font-size: 1.75rem; }
+h2 { margin: 0; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.soft { margin: 4px 0; color: var(--ink-soft); font-size: 0.9rem; }
+
+.notice { padding: 10px 14px; border-radius: var(--radius); background: #e3f4ee; color: var(--credit); }
+.notice.error { background: #fbe9e7; color: var(--debit); }
+
+.payment {
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+header { display: flex; justify-content: space-between; gap: 12px; }
+
+.status { align-self: start; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; background: #edf1f4; }
+.status[data-status='pending'] { background: #fff1d6; color: #8a5a00; }
+.status[data-status='approved'] { background: #e3f4ee; color: var(--credit); }
+.status[data-status='rejected'] { background: #fbe9e7; color: var(--debit); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.actions input { flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+button { padding: 8px 16px; border: 1px solid var(--ink); border-radius: var(--radius); background: #fff; cursor: pointer; }
+button.primary { background: var(--ink); color: #fff; }
+
+details { margin-top: 12px; font-size: 0.9rem; }
+summary { cursor: pointer; color: var(--ink-soft); }
+ol { margin: 8px 0 0; padding-left: 20px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tabs button { text-transform: capitalize; }
+.tabs button[aria-pressed='true'] { background: var(--ink); color: #fff; }

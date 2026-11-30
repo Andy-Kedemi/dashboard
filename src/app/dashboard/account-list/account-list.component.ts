@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ACCOUNT_TYPE_LABELS, Account } from '../../models/account.model';
 import { MaskPipe } from '../../shared/mask.pipe';
 
+const money = (n: number) => Math.round(n * 100) / 100;
 @Component({
   selector: 'app-account-list',
   standalone: true,

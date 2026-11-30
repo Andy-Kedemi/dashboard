@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -15,6 +14,9 @@ import { TransferComponent } from '../transfer/transfer.component';
 import { AccountListComponent } from './account-list/account-list.component';
 import { BalanceSummaryComponent } from './balance-summary/balance-summary.component';
 import { TransactionTableComponent } from './transaction-table/transaction-table.component';
+import { RouterLink } from '@angular/router';
+import { PaymentService } from '../services/payment.service';
+import { SessionService } from '../services/session.service';
 
 interface TransactionState {
   accountId: string | null;
@@ -25,23 +27,34 @@ interface TransactionState {
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    DatePipe,
     AccountListComponent,
     BalanceSummaryComponent,
     TransactionTableComponent,
     TransferComponent,
+    RouterLink,
   ],
   template: `
-    <div class="page">
-      <header class="page-head">
-        <div>
-          <h1>Accounts</h1>
-          <p>Balances as of {{ now | date: 'd MMM y, HH:mm' }}</p>
-        </div>
-        <button type="button" class="action" (click)="openTransfer()">
-          Send money
-        </button>
-      </header>
+<div class="header-actions">
+  <label class="user-switch">
+    <span class="visually-hidden">Signed in as</span>
+    <select #who (change)="session.switchTo(who.value)">
+      @for (u of session.users; track u.id) {
+        <option [value]="u.id" [selected]="u.id === session.user().id">
+          {{ u.name }} ({{ u.role }})
+        </option>
+      }
+    </select>
+  </label>
+
+  <a routerLink="/approvals" class="approvals-link">
+    Approvals
+    @if (payments.pendingCount() > 0) {
+      <span class="badge">{{ payments.pendingCount() }}</span>
+    }
+  </a>
+
+  <button type="button" class="action" (click)="openTransfer()">Send money</button>
+</div>
 
       <dialog #transferDialog class="modal" (close)="onDialogClosed()">
         @if (transferOpen()) {
@@ -75,7 +88,7 @@ interface TransactionState {
       } @else {
         <p class="loading" role="status">Loading your accounts…</p>
       }
-    </div>
+    
   `,
   styleUrl: './dashboard.component.scss',
 })
@@ -96,7 +109,8 @@ export class DashboardComponent {
   );
 
   private readonly selectedId = signal<string | null>(null);
-
+  readonly session = inject(SessionService);
+  readonly payments = inject(PaymentService);
   readonly activeId = computed(
     () => this.selectedId() ?? this.accounts()?.[0]?.id ?? null,
   );
@@ -126,7 +140,9 @@ export class DashboardComponent {
   readonly transactions = computed(() => {
     const id = this.activeId();
     const loaded = this.txState().accountId === id ? this.txState().items : [];
-    const added = this.accountService.newTransactions().filter((t) => t.accountId === id);
+    const added = this.accountService
+      .newTransactions()
+      .filter((t) => t.accountId === id);
     return [...added, ...loaded];
   });
   readonly txLoading = computed(

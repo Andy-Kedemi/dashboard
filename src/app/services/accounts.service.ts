@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, signal } from '@angular/core';
 import { Observable, delay, of } from 'rxjs';
 import { Account, AccountType, Transaction } from '../models/account.model';
 import { TransferReceipt } from '../models/transfer.model';
+import { loadJson, saveJson } from '../shared/storage';
 interface Template {
   description: string;
   category: string;
@@ -188,20 +189,26 @@ function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   /** Live copy of the accounts. Copying means the ACCOUNTS constant is never changed. */
   private readonly accountsState = signal<Account[]>(
-    ACCOUNTS.map((a) => ({ ...a })),
+    loadJson('bank.accounts', ACCOUNTS.map((a) => ({ ...a }))),
   );
 
   /** Transactions created by transfers made in this session. */
-  private readonly newTransactionsState = signal<Transaction[]>([]);
+  private readonly newTransactionsState = signal<Transaction[]>(
+    loadJson('bank.transactions', []),
+  );
 
   /** Read-only views: components can read them, but only this service can change them. */
   readonly accounts = this.accountsState.asReadonly();
   readonly newTransactions = this.newTransactionsState.asReadonly();
+
+  constructor() {
+    effect(() => saveJson('bank.accounts', this.accountsState()));
+    effect(() => saveJson('bank.transactions', this.newTransactionsState()));
+  }
 
   /** Still simulates a network call. It now returns the current state, not the original data. */
   getAccounts(): Observable<Account[]> {
@@ -262,18 +269,16 @@ export class AccountService {
     return out.sort((a, b) => b.date.localeCompare(a.date));
   }
 
-  /** Called after a transfer succeeds: lowers the balance and records the transaction. */
+  /** Applies a previously held transfer and records the completed transaction. */
   applyTransfer(receipt: TransferReceipt): void {
     const { request, reference, completedAt } = receipt;
-    const money = (n: number) => Math.round(n * 100) / 100;
 
     this.accountsState.update((list) =>
       list.map((a) =>
         a.id === request.fromAccountId
           ? {
               ...a,
-              balance: money(a.balance - request.amount),
-              availableBalance: money(a.availableBalance - request.amount),
+              balance: this.money(a.balance - request.amount),
             }
           : a,
       ),
@@ -291,5 +296,30 @@ export class AccountService {
       },
       ...list,
     ]);
+  }
+
+  placeHold(accountId: string, amount: number): void {
+    this.adjustAvailable(accountId, -amount);
+  }
+
+  releaseHold(accountId: string, amount: number): void {
+    this.adjustAvailable(accountId, amount);
+  }
+
+  private adjustAvailable(accountId: string, delta: number): void {
+    this.accountsState.update((list) =>
+      list.map((a) =>
+        a.id === accountId
+          ? {
+              ...a,
+              availableBalance: this.money(a.availableBalance + delta),
+            }
+          : a,
+      ),
+    );
+  }
+
+  private money(amount: number): number {
+    return Math.round(amount * 100) / 100;
   }
 }

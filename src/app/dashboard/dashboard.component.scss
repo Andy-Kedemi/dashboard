@@ -117,3 +117,15 @@ dialog::backdrop {
 .modal::backdrop { background: rgba(16, 36, 58, 0.5); }
 
 button.action { border: 0; cursor: pointer; font: inherit; }
+
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.user-switch select { padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.approvals-link { color: var(--ink); text-decoration: none; }
+.badge {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--debit);
+  color: #fff;
+  font-size: 0.8rem;
+}
