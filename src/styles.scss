@@ -1,1 +1,210 @@
-/* You can add global styles to this file, and also import other style files */
+
+// Custom Theming for Angular Material
+// For more information: https://material.angular.io/guide/theming
+@use '@angular/material' as mat;
+// Plus imports for other components in your app.
+
+// Include the common styles for Angular Material. We include this here so that you only
+// have to load a single css file for Angular Material in your app.
+// Be sure that you only ever include this mixin once!
+@include mat.core();
+
+// Define the palettes for your theme using the Material Design palettes available in palette.scss
+// (imported above). For each palette, you can optionally specify a default, lighter, and darker
+// hue. Available color palettes: https://material.io/design/color/
+$bank-dashboard-primary: mat.define-palette(mat.$indigo-palette);
+$bank-dashboard-accent: mat.define-palette(mat.$pink-palette, A200, A100, A400);
+
+// The warn palette is optional (defaults to red).
+$bank-dashboard-warn: mat.define-palette(mat.$red-palette);
+
+// Create the theme object. A theme consists of configurations for individual
+// theming systems such as "color" or "typography".
+$bank-dashboard-theme: mat.define-light-theme((
+  color: (
+    primary: $bank-dashboard-primary,
+    accent: $bank-dashboard-accent,
+    warn: $bank-dashboard-warn,
+  ),
+  typography: mat.define-typography-config(),
+  density: 0
+));
+
+// Include theme styles for core and each component used in your app.
+// Alternatively, you can import and @include the theme mixins for each component
+// that you are using.
+@include mat.all-component-themes($bank-dashboard-theme);
+
+:root {
+  --canvas: #e9eef1;
+  --surface: #ffffff;
+  --ink: #10243a;
+  --ink-soft: #5b6b7b;
+  --line: #d3dbe2;
+  --credit: #0b7a5c;
+  --debit: #b3261e;
+  --focus: #1f6feb;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 15px/1.5 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+button, input { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+.receipt-printer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+  margin: 0 auto 38px;
+}
+
+.receipt {
+  position: relative;
+  z-index: 1;
+  width: min(300px, 100%);
+  margin: -1px 0 0;
+  padding: 20px 18px;
+  background: #fffef9;
+  border: 1px dashed #999;
+  color: #111;
+  font: 13px/1.5 'Courier New', Courier, monospace;
+  box-shadow: 0 8px 18px rgb(16 36 58 / 10%);
+  animation: receipt-feed 2.2s cubic-bezier(0.22, 0.68, 0.3, 1) both;
+}
+
+.receipt hr { border: 0; border-top: 1px dashed #555; margin: 10px 0; }
+.receipt dl { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; }
+.receipt dl div { display: flex; justify-content: space-between; gap: 12px; }
+.receipt dt { color: #111; }
+.receipt dd { margin: 0; text-align: right; }
+.receipt .center { margin: 0; text-align: center; }
+.receipt .strong { font-weight: 700; letter-spacing: 0.08em; }
+.receipt .small { font-size: 11px; }
+.receipt .total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.printer-machine {
+  position: relative;
+  z-index: 2;
+  width: min(360px, 100%);
+  height: 88px;
+  padding: 16px 22px 18px;
+  border: 1px solid #142b40;
+  border-radius: 12px 12px 8px 8px;
+  background: linear-gradient(155deg, #35536b, #142b40 72%);
+  box-shadow: 0 8px 16px rgb(16 36 58 / 22%);
+}
+
+.printer-brand {
+  color: #e8f0f5;
+  font: 600 10px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+}
+
+.printer-lights {
+  position: absolute;
+  top: 16px;
+  right: 22px;
+  display: flex;
+  gap: 8px;
+}
+
+.printer-led {
+  width: 9px;
+  height: 9px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+}
+
+.printer-led--green {
+  background: #54e29a;
+  box-shadow: 0 0 10px rgb(84 226 154 / 85%);
+  animation: led-pulse 1.6s ease-in-out infinite;
+}
+
+.printer-led--amber {
+  background: #ffc65a;
+  box-shadow: 0 0 8px rgb(255 198 90 / 65%);
+}
+
+.printer-led--blue {
+  background: #70c8ff;
+  box-shadow: 0 0 8px rgb(112 200 255 / 65%);
+}
+
+.printer-status {
+  position: absolute;
+  right: 22px;
+  bottom: 19px;
+  color: #b7c8d3;
+  font: 600 9px/1 system-ui, sans-serif;
+  letter-spacing: 0.14em;
+}
+
+.printer-slot {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 78%;
+  height: 9px;
+  border: 1px solid #07131e;
+  border-radius: 0 0 5px 5px;
+  background: #081522;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 55%);
+  transform: translateX(-50%);
+}
+
+@keyframes receipt-feed {
+  from {
+    opacity: 0.7;
+    transform: scaleY(0.08);
+    transform-origin: top;
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+@keyframes led-pulse {
+  50% { opacity: 0.5; }
+}
+
+.actions.no-print { justify-content: center; gap: 16px; }
+
+@media print {
+  body * { visibility: hidden; }
+
+  .receipt,
+  .receipt * {
+    visibility: visible;
+  }
+}

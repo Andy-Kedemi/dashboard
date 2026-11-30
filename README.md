@@ -1,27 +1,53 @@
-# BankDashboard
+# Accounts Dashboard (Angular 17)
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.17.
+Mock-data accounts dashboard. Standalone components, inline templates, signals, new control flow (`@if`, `@for`).
 
-## Development server
+## Set up
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+```bash
+npm install -g @angular/cli@17
+ng new bank-dashboard --style=scss --routing=false --ssr=false
+cd bank-dashboard
 
-## Code scaffolding
+# generate the files (inline template, no spec files)
+ng g c dashboard --inline-template --skip-tests
+ng g c dashboard/account-list --inline-template --skip-tests
+ng g c dashboard/balance-summary --inline-template --skip-tests
+ng g c dashboard/transaction-table --inline-template --skip-tests
+ng g s services/account --skip-tests
+ng g p shared/mask --skip-tests
+```
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Then replace the contents of each generated file with the matching file in this zip
+(and copy `models/account.model.ts`, `styles.scss` and `index.html`, plus each component's `.scss`).
+Finally run `ng serve`.
 
-## Build
+## Angular 17 notes
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+- `input()` / `output()` arrive in later versions, so this uses `@Input` / `@Output`.
+- Because inputs are not signals, `BalanceSummary` and `TransactionTable` copy inputs into
+  private signals inside `@Input` setters, so `computed()` can react to them.
+- Every component and the pipe declare `standalone: true` (the v17 CLI adds this for you).
+- `toSignal` and `toObservable` are in developer preview in v17 but work fine.
 
-## Running unit tests
+## Structure
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+src/app/
+  models/account.model.ts
+  services/account.service.ts       Mock API (Observables with a delay)
+  shared/mask.pipe.ts               0100482194 -> •••• 2194
+  dashboard/
+    dashboard.component.ts          Container: loads data, owns selection
+    account-list/                   @Input / @Output
+    balance-summary/                computed signals, SVG trend
+    transaction-table/              search, filter, sort with signals
 
-## Running end-to-end tests
+## Next steps
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+1. Replace the mock service with `HttpClient` + `json-server`.
+2. Add routing: `/accounts/:id`.
+3. Funds transfer reactive form, then a maker-checker approvals queue.
+4. Login, guards, interceptor, role-based menus.
+5. Tests for `rows` (table) and `trend` (summary).
 
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+All data is mock data. Never use real customer data for practice.
