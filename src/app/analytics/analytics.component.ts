@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { ChartConfiguration } from 'chart.js';
 import { RouterLink } from '@angular/router';
 import { AccountStore } from '../state/account.store';
@@ -12,23 +12,46 @@ import { ChartComponent } from '../shared/chart/chart.component';
   imports: [CurrencyPipe, DatePipe, PercentPipe, RouterLink, ChartComponent],
   template: `
     <div class="page">
-      <a routerLink="/" class="back">Back to accounts</a>
+      <button type="button" routerLink="/" class="button">
+        Back to accounts
+      </button>
+
       <h1>Account analytics</h1>
 
       <div class="controls">
         <label>
           Account
-          <select
-            #accountSelect
-            [value]="analytics.accountId() ?? ''"
-            (change)="selectAccount(accountSelect.value)"
-          >
-            @for (account of accounts(); track account.id) {
-              <option [value]="account.id">
-                {{ account.name }} ({{ account.currency }})
-              </option>
+          <div class="account-select">
+            <button
+              type="button"
+              class="dropdown"
+              role="combobox"
+              [attr.aria-expanded]="isAccountMenuOpen()"
+              aria-haspopup="listbox"
+              (click)="toggleAccountMenu()"
+              (keydown.escape)="closeAccountMenu()"
+            >
+              <span>{{ selectedAccountName() }}</span>
+              <span class="dropdown-chevron" aria-hidden="true"></span>
+            </button>
+
+            @if (isAccountMenuOpen()) {
+              <div class="account-options" role="listbox" aria-label="Accounts">
+                @for (account of accounts(); track account.id) {
+                  <button
+                    type="button"
+                    class="account-option"
+                    role="option"
+                    [attr.aria-selected]="account.id === analytics.accountId()"
+                    [class.active]="account.id === analytics.accountId()"
+                    (click)="selectAccount(account.id)"
+                  >
+                    {{ account.name }} ({{ account.currency }})
+                  </button>
+                }
+              </div>
             }
-          </select>
+          </div>
         </label>
 
         <div class="range" role="group" aria-label="Reporting period">
@@ -137,9 +160,15 @@ import { ChartComponent } from '../shared/chart/chart.component';
 })
 export class AnalyticsComponent {
   private readonly accountStore = inject(AccountStore);
+  private readonly elementRef = inject(ElementRef);
   readonly analytics = inject(AnalyticsStore);
   readonly accounts = computed(() => this.accountStore.accounts());
+  readonly isAccountMenuOpen = signal(false);
   readonly ranges = [30, 90];
+  readonly selectedAccountName = computed(() => {
+    const account = this.accounts().find((item) => item.id === this.analytics.accountId());
+    return account ? `${account.name} (${account.currency})` : 'Select account';
+  });
 
   readonly weeklyChart = computed<ChartConfiguration<'bar'>>(() => ({
     type: 'bar',
@@ -192,5 +221,21 @@ export class AnalyticsComponent {
 
   selectAccount(id: string): void {
     if (id) this.analytics.selectAccount(id);
+    this.closeAccountMenu();
+  }
+
+  toggleAccountMenu(): void {
+    this.isAccountMenuOpen.update((open) => !open);
+  }
+
+  closeAccountMenu(): void {
+    this.isAccountMenuOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.elementRef.nativeElement.contains(event.target)) {
+      this.closeAccountMenu();
+    }
   }
 }

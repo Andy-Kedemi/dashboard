@@ -35,6 +35,7 @@ interface TransactionState {
     RouterLink,
   ],
   template: `
+    <div class="page">
     <div class="header-actions">
       @if (session.user(); as me) {
         <span class="who">{{ me.name }} ({{ me.role }})</span>
@@ -99,6 +100,7 @@ interface TransactionState {
     } @else {
       <p class="loading" role="status">Loading your accounts…</p>
     }
+    </div>
   `,
   styleUrl: './dashboard.component.scss',
 })

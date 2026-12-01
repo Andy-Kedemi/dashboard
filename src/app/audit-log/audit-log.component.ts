@@ -10,7 +10,9 @@ import { PaymentStore } from '../state/payment.store';
   imports: [DatePipe, RouterLink],
   template: `
     <div class="page">
-      <a routerLink="/">Back to accounts</a>
+      <button type="button" routerLink="/" class="button">
+        Back to accounts
+      </button>
       <h1>Audit log</h1>
       <table>
         <thead>
@@ -45,7 +47,7 @@ import { PaymentStore } from '../state/payment.store';
       .page {
         max-width: 900px;
         margin: 0 auto;
-        padding: 32px 20px;
+        padding: 3px 2px;
       }
       table {
         width: 100%;
@@ -56,6 +58,21 @@ import { PaymentStore } from '../state/payment.store';
         padding: 8px 12px;
         text-align: left;
         border-bottom: 1px solid var(--line);
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 9px 20px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
       }
     `,
   ],

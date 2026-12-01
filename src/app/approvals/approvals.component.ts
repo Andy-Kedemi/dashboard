@@ -15,88 +15,92 @@ type Filter = PaymentStatus | 'all';
   imports: [CurrencyPipe, DatePipe, RouterLink, MaskPipe],
   template: `
     <div class="page">
-      <a class="back" routerLink="/">Back to accounts</a>
-      <h1>Payment approvals</h1>
-      @if (session.user(); as me) {
-        <p class="soft">Signed in as {{ me.name }} ({{ me.role }})</p>
-      }
+      <div class="page">
+        <button type="button" routerLink="/" class="button">
+          Back to accounts
+        </button>
+        <h1>Payment approvals</h1>
+        @if (session.user(); as me) {
+          <p class="soft">Signed in as {{ me.name }} ({{ me.role }})</p>
+        }
 
-      @if (message(); as m) {
-        <p class="notice" [class.error]="m.kind === 'error'" role="status">
-          {{ m.text }}
-        </p>
-      }
+        @if (message(); as m) {
+          <p class="notice" [class.error]="m.kind === 'error'" role="status">
+            {{ m.text }}
+          </p>
+        }
 
-      <div class="tabs" role="group" aria-label="Filter payments">
-        @for (f of filters; track f) {
-          <button
-            type="button"
-            [attr.aria-pressed]="filter() === f"
-            (click)="filter.set(f)"
-          >
-            {{ f }} ({{ counts()[f] }})
-          </button>
+        <div class="tabs" role="group" aria-label="Filter payments">
+          @for (f of filters; track f) {
+            <button
+              type="button"
+              [attr.aria-pressed]="filter() === f"
+              (click)="filter.set(f)"
+            >
+              {{ f }} ({{ counts()[f] }})
+            </button>
+          }
+        </div>
+
+        @for (p of visibleRows(); track p.id) {
+          <article class="payment">
+            <header>
+              <div>
+                <h2>{{ p.request.amount | currency: p.currency }}</h2>
+                <p class="soft">
+                  {{ p.fromName }} to {{ p.request.recipientAccount | mask }}
+                </p>
+              </div>
+              <span class="status" [attr.data-status]="p.status">{{
+                p.status
+              }}</span>
+            </header>
+
+            <p class="soft">
+              Created by {{ p.makerName }} on
+              {{ p.createdAt | date: 'd MMM y, HH:mm' }}. Ref {{ p.id }}
+            </p>
+            @if (p.requiredApprovals > 1) {
+              <p class="soft">
+                Approvals: {{ p.approvals.length }} of {{ p.requiredApprovals }}
+              </p>
+            }
+
+            @if (p.status === 'pending') {
+              @if (p.canDecide) {
+                <div class="actions">
+                  <input #reason placeholder="Reason (for rejection)" />
+                  <button type="button" class="primary" (click)="approve(p.id)">
+                    Approve
+                  </button>
+                  <button type="button" (click)="reject(p.id, reason.value)">
+                    Reject
+                  </button>
+                </div>
+              } @else {
+                <p class="soft">{{ p.blockedReason }}</p>
+              }
+            }
+
+            <details>
+              <summary>Audit trail ({{ p.audit.length }})</summary>
+              <ol>
+                @for (e of p.audit; track $index) {
+                  <li>
+                    {{ e.at | date: 'd MMM, HH:mm:ss' }}:
+                    {{ session.nameOf(e.userId) }} {{ e.action }}
+                    @if (e.note) {
+                      ({{ e.note }})
+                    }
+                  </li>
+                }
+              </ol>
+            </details>
+          </article>
+        } @empty {
+          <p class="soft">No payments in this view .</p>
         }
       </div>
-
-      @for (p of visibleRows(); track p.id) {
-        <article class="payment">
-          <header>
-            <div>
-              <h2>{{ p.request.amount | currency: p.currency }}</h2>
-              <p class="soft">
-                {{ p.fromName }} to {{ p.request.recipientAccount | mask }}
-              </p>
-            </div>
-            <span class="status" [attr.data-status]="p.status">{{
-              p.status
-            }}</span>
-          </header>
-
-          <p class="soft">
-            Created by {{ p.makerName }} on
-            {{ p.createdAt | date: 'd MMM y, HH:mm' }}. Ref {{ p.id }}
-          </p>
-          @if (p.requiredApprovals > 1) {
-            <p class="soft">
-              Approvals: {{ p.approvals.length }} of {{ p.requiredApprovals }}
-            </p>
-          }
-
-          @if (p.status === 'pending') {
-            @if (p.canDecide) {
-              <div class="actions">
-                <input #reason placeholder="Reason (for rejection)" />
-                <button type="button" class="primary" (click)="approve(p.id)">
-                  Approve
-                </button>
-                <button type="button" (click)="reject(p.id, reason.value)">
-                  Reject
-                </button>
-              </div>
-            } @else {
-              <p class="soft">{{ p.blockedReason }}</p>
-            }
-          }
-
-          <details>
-            <summary>Audit trail ({{ p.audit.length }})</summary>
-            <ol>
-              @for (e of p.audit; track $index) {
-                <li>
-                  {{ e.at | date: 'd MMM, HH:mm:ss' }}:
-                  {{ session.nameOf(e.userId) }} {{ e.action }}
-                  @if (e.note) {
-                    ({{ e.note }})
-                  }
-                </li>
-              }
-            </ol>
-          </details>
-        </article>
-      } @empty {
-        <p class="soft">No payments in this view .</p>
-      }
     </div>
   `,
   styleUrl: './approvals.component.scss',

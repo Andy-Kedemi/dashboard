@@ -24,8 +24,6 @@ import { AccountStore } from '../state/account.store';
   standalone: true,
   imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, MaskPipe],
   template: `
-    <h2>Send money</h2>
-
     @switch (step()) {
       @case ('form') {
         <form class="card" [formGroup]="form" (ngSubmit)="review()" novalidate>
