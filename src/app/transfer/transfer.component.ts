@@ -15,10 +15,10 @@ import {
 } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { TransferReceipt } from '../models/transfer.model';
-import { AccountService } from '../services/accounts.service';
 import { TransferService } from '../services/transfer.service';
 import { MaskPipe } from '../shared/mask.pipe';
 import { transferRules } from '../shared/transfer-rules.validator';
+import { AccountStore } from '../state/account.store';
 @Component({
   selector: 'app-transfer',
   standalone: true,
@@ -150,7 +150,7 @@ import { transferRules } from '../shared/transfer-rules.validator';
                 <span class="printer-led printer-led--amber"></span>
                 <span class="printer-led printer-led--blue"></span>
               </div>
-              <span class="printer-status">PRINTING</span>
+              <span class="printer-status">PENDING APPROVAL</span>
               <div class="printer-slot"></div>
             </div>
 
@@ -194,8 +194,8 @@ import { transferRules } from '../shared/transfer-rules.validator';
                 }}</span>
               </p>
               <hr />
-              <p class="center strong">SUCCESSFUL</p>
-              <p class="center small">Keep this receipt for your records.</p>
+              <p class="center strong">PENDING APPROVAL</p>
+              <p class="center small">The transfer awaits checker approval.</p>
             </section>
           </div>
 
@@ -220,15 +220,11 @@ export class TransferComponent {
   @Output() finished = new EventEmitter<TransferReceipt | null>();
 
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly accountService = inject(AccountService);
   private readonly transferService = inject(TransferService);
+  private readonly accountStore = inject(AccountStore);
 
-  /** Accounts you can send money from, always up to date. */
-  readonly accounts = computed(() =>
-    this.accountService
-      .accounts()
-      .filter((a) => ['current', 'savings', 'foreign'].includes(a.type)),
-  );
+  /** Accounts you can send money from. */
+  readonly accounts = this.accountStore.transferable;
   readonly step = signal<'form' | 'review' | 'done'>('form');
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);

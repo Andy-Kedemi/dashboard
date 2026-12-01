@@ -8,15 +8,16 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, switchMap } from 'rxjs';
-import { Transaction } from '../models/account.model';
+import { Account, Transaction } from '../models/account.model';
 import { AccountService } from '../services/accounts.service';
 import { TransferComponent } from '../transfer/transfer.component';
 import { AccountListComponent } from './account-list/account-list.component';
 import { BalanceSummaryComponent } from './balance-summary/balance-summary.component';
 import { TransactionTableComponent } from './transaction-table/transaction-table.component';
 import { RouterLink } from '@angular/router';
-import { PaymentService } from '../services/payment.service';
 import { SessionService } from '../services/session.service';
+import { AccountStore } from '../state/account.store';
+import { PaymentStore } from '../state/payment.store';
 
 interface TransactionState {
   accountId: string | null;
@@ -34,61 +35,70 @@ interface TransactionState {
     RouterLink,
   ],
   template: `
-<div class="header-actions">
-  <label class="user-switch">
-    <span class="visually-hidden">Signed in as</span>
-    <select #who (change)="session.switchTo(who.value)">
-      @for (u of session.users; track u.id) {
-        <option [value]="u.id" [selected]="u.id === session.user().id">
-          {{ u.name }} ({{ u.role }})
-        </option>
+    <div class="header-actions">
+      @if (session.user(); as me) {
+        <span class="who">{{ me.name }} ({{ me.role }})</span>
       }
-    </select>
-  </label>
 
-  <a routerLink="/approvals" class="approvals-link">
-    Approvals
-    @if (payments.pendingCount() > 0) {
-      <span class="badge">{{ payments.pendingCount() }}</span>
-    }
-  </a>
-
-  <button type="button" class="action" (click)="openTransfer()">Send money</button>
-</div>
-
-      <dialog #transferDialog class="modal" (close)="onDialogClosed()">
-        @if (transferOpen()) {
-          <app-transfer (finished)="closeTransfer()" />
-        }
-      </dialog>
-
-      @if (accounts(); as list) {
-        <div class="layout">
-          <app-account-list
-            [accounts]="list"
-            [selectedId]="activeId()"
-            (selected)="select($event)"
-          />
-
-          @if (activeAccount(); as account) {
-            <main class="detail">
-              <app-balance-summary
-                [account]="account"
-                [transactions]="transactions()"
-                [loading]="txLoading()"
-              />
-              <app-transaction-table
-                [transactions]="transactions()"
-                [currency]="account.currency"
-                [loading]="txLoading()"
-              />
-            </main>
+      <nav class="header-action-buttons" aria-label="Dashboard actions">
+        <a routerLink="/approvals" class="approvals-link">
+          Approvals
+          @if (payments.pendingCount() > 0) {
+            <span class="badge">{{ payments.pendingCount() }}</span>
           }
-        </div>
-      } @else {
-        <p class="loading" role="status">Loading your accounts…</p>
+        </a>
+        <a routerLink="/analytics" class="approvals-link">Analytics</a>
+        @if (session.isChecker()) {
+          <a routerLink="/audit" class="approvals-link">Audit log</a>
+        } @else {
+          <button type="button" class="action" (click)="openTransfer()">
+            Send money
+          </button>
+        }
+      </nav>
+
+      <button type="button" class="link-button" (click)="session.logout()">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+          />
+        </svg>
+        Sign out
+      </button>
+    </div>
+
+    <dialog #transferDialog class="modal" (close)="onDialogClosed()">
+      @if (transferOpen()) {
+        <app-transfer (finished)="closeTransfer()" />
       }
-    
+    </dialog>
+
+    @if (accounts(); as list) {
+      <div class="layout">
+        <app-account-list
+          [accounts]="list"
+          [selectedId]="activeId()"
+          (selected)="select($event)"
+        />
+
+        @if (activeAccount(); as account) {
+          <main class="detail">
+            <app-balance-summary
+              [account]="account"
+              [transactions]="transactions()"
+              [loading]="txLoading()"
+            />
+            <app-transaction-table
+              [transactions]="transactions()"
+              [currency]="account.currency"
+              [loading]="txLoading()"
+            />
+          </main>
+        }
+      </div>
+    } @else {
+      <p class="loading" role="status">Loading your accounts…</p>
+    }
   `,
   styleUrl: './dashboard.component.scss',
 })
@@ -97,20 +107,18 @@ export class DashboardComponent {
 
   readonly now = new Date();
 
-  /** Only used to keep the loading message on screen for the first load. */
-  private readonly loaded = toSignal(
-    this.accountService.getAccounts().pipe(map(() => true)),
-    { initialValue: false },
+  /** null until the first load finishes, then the starting accounts. */
+  private readonly loaded = toSignal<Account[] | null>(
+    this.accountService.getAccounts(),
+    { initialValue: null },
   );
-
-  /** null until the first load finishes, then the live accounts from the service. */
   readonly accounts = computed(() =>
-    this.loaded() ? this.accountService.accounts() : null,
+    this.loaded() ? this.accountStore.accounts() : null,
   );
 
   private readonly selectedId = signal<string | null>(null);
   readonly session = inject(SessionService);
-  readonly payments = inject(PaymentService);
+  readonly payments = inject(PaymentStore);
   readonly activeId = computed(
     () => this.selectedId() ?? this.accounts()?.[0]?.id ?? null,
   );
@@ -136,11 +144,12 @@ export class DashboardComponent {
       },
     },
   );
+  private readonly accountStore = inject(AccountStore);
 
   readonly transactions = computed(() => {
     const id = this.activeId();
     const loaded = this.txState().accountId === id ? this.txState().items : [];
-    const added = this.accountService
+    const added = this.accountStore
       .newTransactions()
       .filter((t) => t.accountId === id);
     return [...added, ...loaded];

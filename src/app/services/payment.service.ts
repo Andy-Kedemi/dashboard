@@ -1,13 +1,11 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuditEntry, Payment } from '../models/payment.model';
 import { TransferReceipt } from '../models/transfer.model';
-import { AccountService } from './accounts.service';
 import { SessionService } from './session.service';
 import { loadJson, saveJson } from '../shared/storage';
 
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
-  private readonly accountService = inject(AccountService);
   private readonly session = inject(SessionService);
 
   private readonly paymentsState = signal<Payment[]>(loadJson('bank.payments', []));
@@ -21,9 +19,10 @@ export class PaymentService {
   private readonly APPROVAL_THRESHOLD = 100_000;
   /** Maker step: records a payment that waits for approval. No money moves. */
   create(receipt: TransferReceipt): void {
-    const makerId = this.session.user().id;
     const { request } = receipt;
-    this.accountService.placeHold(request.fromAccountId, request.amount);
+    const maker = this.session.user();
+    if (!maker) return;
+    const makerId = maker.id;
 
     const payment: Payment = {
       id: receipt.reference,
@@ -56,11 +55,6 @@ export class PaymentService {
       return null;
     }
 
-    this.accountService.applyTransfer({
-      reference: payment.id,
-      completedAt: now,
-      request: payment.request,
-    });
     this.patch(id, { approvals, status: 'approved', decidedAt: now }, {
       at: now,
       userId: checkerId,
@@ -75,7 +69,6 @@ export class PaymentService {
     const { payment, checkerId } = checked;
     const now = new Date().toISOString();
 
-    this.accountService.releaseHold(payment.request.fromAccountId, payment.request.amount);
     this.patch(id, { status: 'rejected', decidedAt: now }, {
       at: now,
       userId: checkerId,
@@ -87,9 +80,9 @@ export class PaymentService {
 
   private check(id: string): { payment: Payment; checkerId: string } | string {
     const payment = this.paymentsState().find((p) => p.id === id);
-    const checker = this.session.user();
-
     if (!payment || payment.status !== 'pending') return 'This payment is no longer pending.';
+    const checker = this.session.user();
+    if (!checker) return 'Please sign in.';
     if (checker.role !== 'checker') return 'Only checkers can decide on payments.';
     if (checker.id === payment.makerId) return 'You cannot decide on a payment you created.';
     if (payment.approvals.includes(checker.id)) return 'You have already approved this payment.';

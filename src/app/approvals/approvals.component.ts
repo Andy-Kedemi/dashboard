@@ -1,11 +1,11 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AccountService } from '../services/accounts.service';
-import { PaymentService } from '../services/payment.service';
 import { SessionService } from '../services/session.service';
 import { MaskPipe } from '../shared/mask.pipe';
 import { PaymentStatus } from '../models/payment.model';
+import { AccountStore } from '../state/account.store';
+import { PaymentStore } from '../state/payment.store';
 
 type Filter = PaymentStatus | 'all';
 
@@ -17,9 +17,9 @@ type Filter = PaymentStatus | 'all';
     <div class="page">
       <a class="back" routerLink="/">Back to accounts</a>
       <h1>Payment approvals</h1>
-      <p class="soft">
-        Signed in as {{ session.user().name }} ({{ session.user().role }})
-      </p>
+      @if (session.user(); as me) {
+        <p class="soft">Signed in as {{ me.name }} ({{ me.role }})</p>
+      }
 
       @if (message(); as m) {
         <p class="notice" [class.error]="m.kind === 'error'" role="status">
@@ -102,8 +102,8 @@ type Filter = PaymentStatus | 'all';
   styleUrl: './approvals.component.scss',
 })
 export class ApprovalsComponent {
-  private readonly accountService = inject(AccountService);
-  private readonly paymentService = inject(PaymentService);
+  private readonly accountStore = inject(AccountStore);
+  private readonly paymentStore = inject(PaymentStore);
   readonly session = inject(SessionService);
 
   readonly message = signal<{ text: string; kind: 'ok' | 'error' } | null>(
@@ -112,10 +112,12 @@ export class ApprovalsComponent {
 
   /** Each payment plus the extra display fields the template needs. */
   readonly rows = computed(() => {
-    const accounts = this.accountService.accounts();
     const me = this.session.user();
-    return this.paymentService.payments().map((p) => {
-      const account = accounts.find((a) => a.id === p.request.fromAccountId);
+    if (!me) return [];
+    return this.paymentStore.payments().map((p) => {
+      const account = this.accountStore
+        .accounts()
+        .find((a) => a.id === p.request.fromAccountId);
       const approved = p.approvals.includes(me.id);
       const canDecide =
         p.status === 'pending' &&
@@ -164,14 +166,14 @@ export class ApprovalsComponent {
 
   approve(id: string): void {
     this.report(
-      this.paymentService.approve(id),
+      this.paymentStore.approve(id),
       'Payment approved. The funds have moved.',
     );
   }
 
   reject(id: string, note: string): void {
     this.report(
-      this.paymentService.reject(id, note.trim() || 'No reason given'),
+      this.paymentStore.reject(id, note.trim() || 'No reason given'),
       'Payment rejected. No money moved.',
     );
   }

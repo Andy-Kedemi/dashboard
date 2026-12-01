@@ -1,8 +1,6 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Observable, delay, of } from 'rxjs';
 import { Account, AccountType, Transaction } from '../models/account.model';
-import { TransferReceipt } from '../models/transfer.model';
-import { loadJson, saveJson } from '../shared/storage';
 interface Template {
   description: string;
   category: string;
@@ -11,7 +9,7 @@ interface Template {
   credit: boolean;
 }
 
-const ACCOUNTS: Account[] = [
+export const ACCOUNTS: Account[] = [
   {
     id: 'acc-001',
     name: 'Everyday Current',
@@ -191,32 +189,13 @@ function mulberry32(seed: number): () => number {
 }
 @Injectable({ providedIn: 'root' })
 export class AccountService {
-  /** Live copy of the accounts. Copying means the ACCOUNTS constant is never changed. */
-  private readonly accountsState = signal<Account[]>(
-    loadJson('bank.accounts', ACCOUNTS.map((a) => ({ ...a }))),
-  );
-
-  /** Transactions created by transfers made in this session. */
-  private readonly newTransactionsState = signal<Transaction[]>(
-    loadJson('bank.transactions', []),
-  );
-
-  /** Read-only views: components can read them, but only this service can change them. */
-  readonly accounts = this.accountsState.asReadonly();
-  readonly newTransactions = this.newTransactionsState.asReadonly();
-
-  constructor() {
-    effect(() => saveJson('bank.accounts', this.accountsState()));
-    effect(() => saveJson('bank.transactions', this.newTransactionsState()));
-  }
-
-  /** Still simulates a network call. It now returns the current state, not the original data. */
+  /** Still simulates a network call, used for the dashboard's loading message. */
   getAccounts(): Observable<Account[]> {
-    return of(this.accountsState()).pipe(delay(500));
+    return of(ACCOUNTS).pipe(delay(500));
   }
 
   getTransactions(accountId: string): Observable<Transaction[]> {
-    const account = this.accountsState().find((a) => a.id === accountId);
+    const account = ACCOUNTS.find((a) => a.id === accountId);
     return of(account ? this.buildTransactions(account) : []).pipe(delay(400));
   }
 
@@ -267,59 +246,5 @@ export class AccountService {
     }
 
     return out.sort((a, b) => b.date.localeCompare(a.date));
-  }
-
-  /** Applies a previously held transfer and records the completed transaction. */
-  applyTransfer(receipt: TransferReceipt): void {
-    const { request, reference, completedAt } = receipt;
-
-    this.accountsState.update((list) =>
-      list.map((a) =>
-        a.id === request.fromAccountId
-          ? {
-              ...a,
-              balance: this.money(a.balance - request.amount),
-            }
-          : a,
-      ),
-    );
-
-    this.newTransactionsState.update((list) => [
-      {
-        id: reference,
-        accountId: request.fromAccountId,
-        date: completedAt,
-        description: `Transfer to •••• ${request.recipientAccount.slice(-4)}`,
-        category: 'Transfers',
-        amount: -request.amount,
-        status: 'posted',
-      },
-      ...list,
-    ]);
-  }
-
-  placeHold(accountId: string, amount: number): void {
-    this.adjustAvailable(accountId, -amount);
-  }
-
-  releaseHold(accountId: string, amount: number): void {
-    this.adjustAvailable(accountId, amount);
-  }
-
-  private adjustAvailable(accountId: string, delta: number): void {
-    this.accountsState.update((list) =>
-      list.map((a) =>
-        a.id === accountId
-          ? {
-              ...a,
-              availableBalance: this.money(a.availableBalance + delta),
-            }
-          : a,
-      ),
-    );
-  }
-
-  private money(amount: number): number {
-    return Math.round(amount * 100) / 100;
   }
 }

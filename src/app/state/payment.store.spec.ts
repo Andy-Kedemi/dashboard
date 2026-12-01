@@ -1,18 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { User } from '../models/payment.model';
 import { TransferReceipt } from '../models/transfer.model';
-import { AccountService } from './accounts.service';
-import { PaymentService } from './payment.service';
-import { SessionService } from './session.service';
+import { AccountStore } from './account.store';
+import { PaymentStore } from './payment.store';
+import { SessionService } from '../services/session.service';
 
 const amina: User = { id: 'u-amina', name: 'Amina Otieno', role: 'maker' };
 const brian: User = { id: 'u-brian', name: 'Brian Mwangi', role: 'checker' };
 const grace: User = { id: 'u-grace', name: 'Grace Wanjiru', role: 'checker' };
 
-describe('PaymentService', () => {
+describe('PaymentStore', () => {
   let current: User;
-  let payments: PaymentService;
-  let accounts: AccountService;
+  let payments: InstanceType<typeof PaymentStore>;
+  let accounts: InstanceType<typeof AccountStore>;
 
   const acc = () => accounts.accounts().find((a) => a.id === 'acc-001')!;
   const receipt = (amount = 5000): TransferReceipt => ({
@@ -29,8 +29,8 @@ describe('PaymentService', () => {
         { provide: SessionService, useValue: { user: () => current, nameOf: (id: string) => id } },
       ],
     });
-    payments = TestBed.inject(PaymentService);
-    accounts = TestBed.inject(AccountService);
+    payments = TestBed.inject(PaymentStore);
+    accounts = TestBed.inject(AccountStore);
   });
 
   it('creates a pending payment and holds the funds without moving money', () => {

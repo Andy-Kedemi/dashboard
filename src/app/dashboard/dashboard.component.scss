@@ -46,6 +46,19 @@ dialog::backdrop {
   background: rgb(0 0 0 / 45%);
 }
 
+.modal {
+  display: grid;
+  gap: 24px;
+  width: min(560px, 95vw);
+  padding: 24px;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.modal::backdrop {
+  background: rgb(16 36 58 / 50%);
+}
+
   h1 {
     margin: 0;
     font-size: 1.75rem;
@@ -106,21 +119,52 @@ dialog::backdrop {
   }
 }
 
-.modal {
-  display: grid;
-  gap: 24px;
-  width: min(560px, 95vw);
-  padding: 24px;
+button.action {
   border: 0;
-  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
 }
-.modal::backdrop { background: rgba(16, 36, 58, 0.5); }
 
-button.action { border: 0; cursor: pointer; font: inherit; }
+.header-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 8px 12px;
+}
 
-.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.header-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .user-switch select { padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-.approvals-link { color: var(--ink); text-decoration: none; }
+
+.header-actions .approvals-link,
+.header-actions .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.header-actions .approvals-link:hover,
+.header-actions .action:hover {
+  background: #1f3a55;
+}
+
 .badge {
   margin-left: 4px;
   padding: 1px 8px;
@@ -128,4 +172,46 @@ button.action { border: 0; cursor: pointer; font: inherit; }
   background: var(--debit);
   color: #fff;
   font-size: 0.8rem;
+}
+
+.who {
+  justify-self: start;
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.link-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.link-button:hover {
+  background: var(--canvas);
+}
+
+@media (max-width: 640px) {
+  .header-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .header-action-buttons {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }

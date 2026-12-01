@@ -1,29 +1,23 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, of, switchMap, tap, throwError, timer } from 'rxjs';
+import { Observable, catchError, tap, throwError } from 'rxjs';
 import { TransferReceipt, TransferRequest } from '../models/transfer.model';
-import { PaymentService } from './payment.service';
-
+import { PaymentStore } from '../state/payment.store';
 @Injectable({ providedIn: 'root' })
 export class TransferService {
-  private readonly paymentService = inject(PaymentService);
-
+  private readonly http = inject(HttpClient);
+  private readonly paymentStore = inject(PaymentStore);
   submit(request: TransferRequest): Observable<TransferReceipt> {
-    return timer(800).pipe(
-      switchMap(() =>
-        request.recipientAccount === '0000000000'
-          ? throwError(
-              () =>
-                new Error(
-                  'Recipient account was not found. Check the number and try again.',
-                ),
-            )
-          : of<TransferReceipt>({
-              reference: `TRX-${Date.now().toString().slice(-8)}`,
-              completedAt: new Date().toISOString(),
-              request,
-            }),
+    return this.http.post<TransferReceipt>('/api/transfers', request).pipe(
+      tap((receipt) => this.paymentStore.create(receipt)),
+      catchError((error: HttpErrorResponse) =>
+        throwError(
+          () =>
+            new Error(
+              error.error?.message ?? 'Something went wrong. Kindly  try again.',
+            ),
+        ),
       ),
-      tap((receipt) => this.paymentService.create(receipt)),
     );
   }
 }
